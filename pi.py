@@ -1,6 +1,6 @@
 from decimal import Decimal, getcontext
 import math
-
+pinum = int(input())
 def chudnovsky_pi(digits):
     getcontext().prec = digits + 2
     
@@ -27,4 +27,4 @@ def chudnovsky_pi(digits):
     getcontext().prec = digits
     return +pi
 
-print(chudnovsky_pi(10000))
+print(chudnovsky_pi(pinum))
