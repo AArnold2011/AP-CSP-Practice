@@ -1,87 +1,90 @@
 """Game Status: refactor render_status without changing its behavior."""
+
+# Keep a value between minimum and maximum.
 def clamp(value, minimum, maximum):
-    if value < minimum:
-        value = minimum
-    elif value > maximum:
-        value = maximum
-    return value
-
-def bar(value, ):
-    if
+    bounded = value
+    if bounded < minimum:
+        bounded = minimum
+    elif bounded > maximum:
+        bounded = maximum
+    return bounded
 
 
-def render_status(name, health, energy, elapsed_seconds, best_seconds, scores):
-    # Keep this function's name, parameters, and returned report.
-    # Add your own helper functions above it.
-
-    # Bound the two meters.
-    shown_health = clamp(health, 0, 100)
-    shown_energy = clamp(energy, 0, 100)
-
-    # Build two bars. // keeps the whole-number part of the division.
-    health_filled = shown_health * 10 // 100
-    health_bar = "["
-    for position in range(10):
-        if position < health_filled:
-            health_bar = health_bar + "#"
+# current should already be bounded; // keeps the whole-number part.
+def make_bar(current, maximum, width):
+    filled = current * width // maximum
+    bar = "["
+    for position in range(width):
+        if position < filled:
+            bar = bar + "#"
         else:
-            health_bar = health_bar + "-"
-    health_bar = health_bar + "]"
+            bar = bar + "-"
+    bar = bar + "]"
+    return bar
 
-    energy_filled = shown_energy * 10 // 60
-    energy_bar = "["
-    for position in range(10):
-        if position < energy_filled:
-            energy_bar = energy_bar + "#"
-        else:
-            energy_bar = energy_bar + "-"
-    energy_bar = energy_bar + "]"
 
-    # Format two durations.
-    elapsed_minutes = elapsed_seconds // 60
-    elapsed_remainder = elapsed_seconds % 60
-    elapsed_text = str(elapsed_minutes) + ":"
-    if elapsed_remainder < 10:
-        elapsed_text = elapsed_text + "0"
-    elapsed_text = elapsed_text + str(elapsed_remainder)
+# One meter line for any resource: bound it, build its bar, label it.
+def meter_line(label, value, maximum):
+    shown = clamp(value, 0, maximum)
+    bar = make_bar(shown, maximum, 10)
+    return label + "  " + bar + " " + str(shown) + "/" + str(maximum)
 
-    best_minutes = best_seconds // 60
-    best_remainder = best_seconds % 60
-    best_text = str(best_minutes) + ":"
-    if best_remainder < 10:
-        best_text = best_text + "0"
-    best_text = best_text + str(best_remainder)
 
-    # Summarize the recent scores.
+def format_time(seconds):
+    minutes = seconds // 60
+    remainder = seconds % 60
+    text = str(minutes) + ":"
+    if remainder < 10:
+        text = text + "0"
+    text = text + str(remainder)
+    return text
+
+
+def total_score(scores):
     total = 0
     for score in scores:
         total = total + score
+    return total
 
+
+def highest_score(scores):
     highest = scores[0]
     for score in scores:
         if score > highest:
             highest = score
+    return highest
 
-    strong_count = 0
+
+def count_at_least(scores, minimum):
+    count = 0
     for score in scores:
-        if score >= 80:
-            strong_count = strong_count + 1
+        if score >= minimum:
+            count = count + 1
+    return count
 
-    # Choose a level from the total.
+
+def choose_level(total):
     if total < 100:
         level = "Rookie"
     elif total < 250:
         level = "Skilled"
     else:
         level = "Expert"
+    return level
 
-    # Return one report. \n separates its lines; there is no final \n.
+
+def render_status(name, health, energy, elapsed_seconds, best_seconds, scores):
+    total = total_score(scores)
+    highest = highest_score(scores)
+    strong_count = count_at_least(scores, 80)
+
+    # \n separates the lines; there is no final \n.
     report = "PLAYER: " + name
-    report = report + "\nHealth  " + health_bar + " " + str(shown_health) + "/100"
-    report = report + "\nEnergy  " + energy_bar + " " + str(shown_energy) + "/60"
-    report = report + "\nLevel:  " + level
-    report = report + "\nTime:   " + elapsed_text
-    report = report + "\nBest:   " + best_text
+    report = report + "\n" + meter_line("Health", health, 100)
+    report = report + "\n" + meter_line("Energy", energy, 60)
+    report = report + "\nLevel:  " + choose_level(total)
+    report = report + "\nTime:   " + format_time(elapsed_seconds)
+    report = report + "\nBest:   " + format_time(best_seconds)
     report = report + "\nRecent: total=" + str(total)
     report = report + ", best=" + str(highest) + ", 80+=" + str(strong_count)
     return report
